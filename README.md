@@ -1,28 +1,102 @@
 # EvidenceFork
 
-When an approval changes, an agent may need to stop. When a second source repeats the same evidence, the right decision may stay the same. EvidenceFork measures both cases and asks how much verification each decision needs.
+When an approval expires, an agent may need to stop. When a second source repeats the same evidence, the right action may stay the same. EvidenceFork tests both cases by changing the evidence for a fixed request. A pair passes only when both decisions are correct. The evaluation counts unnecessary changes separately.
 
-[Results](docs/results.md) · [Methods](docs/methods.md) · [Reproduction guide](docs/reproduction.md) · [Release notes](CHANGELOG.md)
+[Quick start](#quick-start) · [Benchmark tables](docs/results.md) · [Derivations](docs/methods.md) · [Reproduction guide](docs/reproduction.md) · [Release notes](CHANGELOG.md)
 
-## Results on public benchmarks
+## Benchmark results
 
-The comparisons below use locally run versions of practical retrieval and classification baselines. They were selected for discussion after evaluation. Each row compares systems on the same questions. The last column gives the paired difference in percentage points and the unadjusted 95% cluster bootstrap interval.
+On 8,276 ShARC examples, EvidenceFork reached 74.57% macro accuracy, 14.04 percentage points above a class-balanced RoBERTa-base classifier. Median CPU time fell 62.46%, from 97.92 to 36.76 ms per example. It missed 42.1% fewer necessary follow-up questions but asked 8.9% more unnecessary ones.
 
-| Task and metric | Reference system | Reference | EvidenceFork | Difference [95% CI] |
+We selected these local comparisons for discussion after scoring. Each row uses the same examples for both systems. Scores are percentages. Differences are percentage points with unadjusted 95% paired cluster bootstrap intervals.
+
+| Task | Baseline | Baseline score | EvidenceFork | Difference [95% CI] |
 |---|---|---:|---:|---:|
-| WikiQA · answer triggering F1 | Qwen3-Reranker-0.6B, Q8, threshold | 53.79 | 68.12 | +14.33 [9.38, 19.34] |
-| WikiQA · answer triggering F1 | MS MARCO MiniLM-L6-v2, threshold | 54.30 | 68.12 | +13.82 [8.42, 19.34] |
-| ShARC · decision macro accuracy | RoBERTa-base, class-balanced classifier | 60.53 | 74.57 | +14.04 [11.52, 16.48] |
-| TyDi QA English · passage F1 | MS MARCO MiniLM-L6-v2, threshold | 37.10 | 45.74 | +8.64 [6.14, 11.19] |
-| TyDi QA English · passage F1 | Qwen3-Reranker-0.6B, threshold | 39.60 | 45.74 | +6.15 [2.90, 9.51] |
+| WikiQA · answer triggering F1 | Qwen3-Reranker-0.6B Q8_0 + threshold | 53.79 | 68.12 | +14.33 [9.38, 19.34] |
+| WikiQA · answer triggering F1 | MS MARCO MiniLM-L6-v2 + threshold | 54.30 | 68.12 | +13.82 [8.42, 19.34] |
+| ShARC · decision macro accuracy | Class-balanced RoBERTa-base | 60.53 | 74.57 | +14.04 [11.52, 16.48] |
+| TyDi QA English · passage F1 | MS MARCO MiniLM-L6-v2 + threshold | 37.10 | 45.74 | +8.64 [6.14, 11.19] |
+| TyDi QA English · passage F1 | Qwen3-Reranker-0.6B + threshold | 39.60 | 45.74 | +6.15 [2.90, 9.51] |
+| BFCL v4 Live · function and argument accuracy | Majority vote over the same proposals | 49.44 | 56.99 | +7.55 [5.66, 9.37] |
 
-On ShARC, the mean of the per-seed median CPU times fell from 97.92 to 36.76 ms per example. The model missed fewer necessary follow-up questions and asked more unnecessary ones. On WikiQA, the TANDA Large system was faster than the local Qwen3 configuration and slower than MiniLM.
+The three WikiQA and ShARC differences remained significant after Holm correction across 18 planned tests (p = 0.0018). Both TyDi threshold comparisons were secondary (p = 0.0239 each after a post hoc Bonferroni correction across 239 comparisons). BFCL covers four Live AST categories.
 
-Where the advantage ends. The development-selected references reached 69.63 on WikiQA, 80.66 on ShARC and 46.49 on TyDi with the same MiniLM encoder. The original replacement criteria were not met. The [complete comparisons](docs/results.md) retain those outcomes, the hypothesis families and the compute differences.
+### How much depends on the baseline?
 
-## Run a first check
+The [controls selected on development data](docs/results.md) outscored EvidenceFork on all three language tasks. TANDA Large with a null option reached 69.63% on WikiQA, DGM reached 80.66% on ShARC, and a tuned MiniLM alternative reached 46.49% on TyDi English. We retained those controls.
 
-From a checkout, use Python 3.10 or newer. The first three commands need only the standard library.
+- WikiQA used 633 questions. EvidenceFork ran TANDA Large at inference. Median time was 1,067 ms per question, versus 2,137 ms for Qwen3 and 40 ms for MiniLM.
+- For ShARC, EvidenceFork used conditional trees with semantic and rule features. A direct classifier with the same features reached 74.49%. The difference of +0.09 points [−0.57, 0.73] leaves the contribution of the conditional structure uncertain.
+- TyDi QA used 1,031 English questions. The MiniLM comparison held the encoder and BM25 top four fixed. The gain includes a trained list scorer, a review head and a switching policy.
+- BFCL yielded 770 correct calls out of 1,351, versus 668 for voting and 767 for schema-constrained decoding. On 884 separate irrelevant requests, false calls rose from 117 with voting to 149 with evidence review.
+
+[CPU times](results/cpu.csv) average per-seed medians on an Intel Core i9-13900HX. Batching, encoder work and input sizes differed. No commercial service was benchmarked.
+
+### What the dialogue model preserves
+
+The [conditional model](evidencefork/hierarchy.py) uses three probabilities. Let $p$ denote relevance, $q$ sufficiency given relevance and $y$ a positive verdict given both. The probabilities for Yes, No, More and Irrelevant are
+
+$
+(pqy,\;pq(1-y),\;p(1-q),\;1-p).
+$
+
+Any strictly positive distribution over the four labels determines a [unique triple](docs/methods.md#dialogue) $(p,q,y)$. This lets the model route supervision without excluding any interior distribution. An irrelevant example contributes $-\log(1-p)$ to the loss, with zero gradient for the sufficiency and verdict logits.
+
+## How much verification is necessary?
+
+Each policy processed the same 18,432 simulated requests with a common rule-based proposer. Both could stop early and replan after new events. R4S also adapted the query order to each answer and rechecked only the evidence needed to justify the decision.
+
+| Policy | Mean simulated cost per request | Eligible completion | Restarts |
+|---|---:|---:|---:|
+| Optimized fixed order, full recheck (R3T) | 0.039440 | 93.12% | 1,164 |
+| Adaptive order, selective recheck (R4S) | 0.037421 | 93.18% | 1,038 |
+
+R4S cut mean simulated cost by 5.12%, with savings in 40 of [48 paired policy groups](results/v62_groups.csv). Eligible completion changed by +0.054 percentage points [−0.182, +0.297]. The lower bound exceeded the prespecified margin of −2 percentage points. The joint test for lower cost and noninferior completion gave Holm-adjusted p = 0.000213. The [four-way comparison](docs/results.md#simulated-policies) separates the effects of order and scope. R5 cost slightly less at 0.037267 per request.
+
+In a separate experiment, incremental updates cut rule checks by 69.5% (72 to 21.97 per trajectory). All intermediate clause states matched full recomputation. The count excludes change detection and dependency lookup.
+
+### Exact planning for small rules
+
+Assume independent, fair binary facts and a unit cost per check. Let $V(s)$ be the minimum expected number of further checks given the facts observed in state $s$. It is zero when all completions agree. Otherwise,
+
+$$
+V(s) = 1 + \min_{i\,\mathrm{unknown}} \frac{V(s_{i=0}) + V(s_{i=1})}{2}.
+$$
+
+Each possible first check leaves two smaller problems. Assuming optimal solutions for those smaller problems, minimizing their expected cost over the first check gives the optimum for the current state. Any fixed order with early stopping is also an admissible adaptive policy, so the adaptive optimum can never require more checks in expectation under these assumptions. This bound applies to check counts. The simulation includes additional event and recovery costs.
+
+Enumerating all 256 three-variable Boolean functions gives a strict advantage on 24 rules (0.5 fewer checks in expectation) and a tie on the other 232.
+
+```python
+from collections import Counter
+from evidencefork.planning import dynamic, fixed
+
+savings = Counter(
+    fixed(rule, 0, 0, 3)[0] - dynamic(rule, 0, 0, 3)[0]
+    for rule in range(256)
+)
+assert savings == {0.0: 232, 0.5: 24}
+```
+
+## Diagnosing a policy that never acts
+
+Consider an agent choosing between execution, holding and a query. Let $r$ be the probability that the request is ready, $u$ the probability that execution remains possible, $p$ the probability of a positive reply and $c$ the query cost. The respective losses are $4(1-r)$, $r+p(u-r)$ and $c$. Execution wins ties. Comparing its loss with both alternatives gives an exact [execution threshold](evidencefork/decisions.py).
+
+$$
+r \ge \max\left(1-\frac{c}{4},\frac{4-pu}{5-p}\right).
+$$
+
+In one synthetic experiment, the model multiplied a permission score by three confirmation scores. Their upper bounds implied $r \le a_{\max}q_{\max}^3 \approx 0.689799$. Even at the highest query cost, $c=0.96$, execution required $r \ge 0.76$. No input could close that gap.
+
+Replacing only the confirmation branch restored 129 executions in the diagnostic sample. The reverse swap removed all 129. On 1,536 held-out synthetic pairs with longer rules, calibration raised paired accuracy from 56.92% to 100%. Simple temperature scaling tied that result. The finding is specific to this model and rule family.
+
+### When reranking cannot help
+
+A selector restricted to the supplied candidates can succeed only if the list contains a correct answer. In BFCL, 460 of 581 errors lacked a correct proposal, so even a perfect selector could repair at most 121 of those errors. In TyDi English, the top four contained a correct passage for only 342 of 597 answerable questions, capping recall at 57.29% for this retrieval setup.
+
+## Quick start
+
+From a checkout, use Python 3.10 or newer. These checks use only the standard library.
 
 ```bash
 python verify.py
@@ -47,12 +121,6 @@ python -m pip install -e ".[models]"
 python -m unittest discover -s tests -v
 python -m examples.review
 ```
-
-## What the experiments isolate
-
-- Adaptive verification. With common rule-based proposals, changing query order and certificate scope reduced mean simulated cost by 5.12% across 18,432 requests per strategy. Completion met the prespecified two-point noninferiority margin. The unit of inference was the policy group, with 48 paired groups.
-- Action suppression. An upper bound on readiness explains why one learned policy could never choose execution. Swapping the confirmation branch restored 129 decisions. The reverse intervention removed all 129.
-- Candidate availability. In BFCL Live, 460 of 581 failed function selections had no correct proposal. In TyDi English, 255 of 597 answerable questions lacked a correct passage in the shared top four. A selector confined to those candidates cannot fix those cases.
 
 ## Repository guide
 
