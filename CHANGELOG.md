@@ -2,6 +2,14 @@
 
 EvidenceFork pairs decisions before and after a change in evidence. This release includes CPU models for answer selection and dialogue, a selector for proposed function calls, and exact planners for small rules.
 
+## Technical report
+
+[EvidenceFork · When to Revise a Decision and Which Evidence to Recheck](docs/EvidenceFork_Technical_Report.pdf) · [LaTeX source](docs/EvidenceFork_Technical_Report.tex)
+
+The report adds a fixed-priority policy that skips irrelevant checks at no cost. It matches the adaptive optimum on all 256 three-variable rules. With four variables, the adaptive policy saves a quarter of a check on average for 13,792 of 65,536 rules and ties on the rest. The result assumes independent fair bits and unit check costs. Appendix B includes the enumeration code.
+
+The report also gives matched benchmark comparisons, paired intervals and a breakdown of errors that reranking cannot repair. The new analysis accompanies v0.1.0. The original tag, ZIP and checksum are unchanged.
+
 ## Benchmark results
 
 | Task | Local baseline | Reference score | EvidenceFork | Change |

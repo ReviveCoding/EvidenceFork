@@ -1,0 +1,802 @@
+% EvidenceFork technical report. This single source contains all figures,
+% numerical tables, references and the finite enumeration in Appendix B.
+% Compile with tectonic EvidenceFork_Technical_Report.tex
+% The figures, links and bibliography are embedded in this source.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[left=0.97in,right=0.97in,top=1.04in,bottom=1.03in,headheight=22pt,headsep=15pt,footskip=29pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[sc]{mathpazo}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{array,tabularx,booktabs,graphicx,xcolor,tikz,fancyhdr,titlesec,caption,enumitem}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\usepackage[colorlinks=true,linkcolor=tealref,urlcolor=tealref,citecolor=tealref,bookmarksnumbered=true]{hyperref}
+\definecolor{ink}{HTML}{142E42}
+\definecolor{tealref}{HTML}{006961}
+\definecolor{tealtint}{HTML}{E7F4F0}
+\definecolor{mist}{HTML}{F0F4F7}
+\definecolor{slate}{HTML}{405C70}
+\definecolor{grayline}{HTML}{BACBD1}
+\definecolor{rust}{HTML}{A14020}
+\definecolor{sea}{HTML}{167E78}
+\definecolor{neutral}{HTML}{426A86}
+\hypersetup{pdftitle={EvidenceFork: When to Revise a Decision and Which Evidence to Recheck},
+pdfauthor={Jinwoo Bae},pdfsubject={Paired decisions, adaptive verification and candidate selection},
+pdfkeywords={adaptive testing, evidence, decision theory, abstention, question answering}}
+\urlstyle{same}
+\newcommand{\navtitle}{}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\fontsize{9}{10}\selectfont\bfseries\color{ink}EvidenceFork\quad
+  \normalfont\sffamily\fontsize{8.4}{10}\selectfont\color{slate}TECHNICAL REPORT}
+\fancyhead[R]{\sffamily\fontsize{8.5}{10}\selectfont\color{tealref}\navtitle}
+\fancyfoot[L]{\sffamily\footnotesize\color{slate}Jinwoo Bae\quad/\quad December 2026}
+\fancyfoot[R]{\sffamily\footnotesize\color{slate}EvidenceFork v0.1.0\quad/\quad\textbf{\thepage}}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{sea}\rule{63pt}{1.1pt}\color{grayline}\leaders\hrule height .45pt\hfill}}
+\renewcommand{\footrulewidth}{.3pt}
+\newcommand{\pageof}[1]{\clearpage\renewcommand{\navtitle}{#1}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.6pt plus .5pt minus .35pt}
+\setlength{\emergencystretch}{1.7em}
+\raggedbottom
+\setlength{\abovedisplayskip}{6pt plus 1pt minus 2pt}
+\setlength{\belowdisplayskip}{6pt plus 1pt minus 2pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\setlength{\jot}{3pt}
+\titleformat{\section}{\sffamily\bfseries\fontsize{19.5}{23}\selectfont\color{ink}}{\color{tealref}\thesection}{.55em}{}
+\titleformat{\subsection}{\sffamily\bfseries\fontsize{13.3}{16}\selectfont\color{ink}}{\color{tealref}\thesubsection}{.5em}{}
+\titlespacing*{\section}{0pt}{0pt}{7pt}
+\titlespacing*{\subsection}{0pt}{8pt}{1pt}
+\captionsetup{hypcap=false,font={small,sf},labelfont={bf,color=tealref},labelsep=period,justification=raggedright,singlelinecheck=false,skip=5pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\tbl}{\sffamily\fontsize{9.6}{11.8}\selectfont\renewcommand{\arraystretch}{1.22}\setlength{\tabcolsep}{4pt}}
+\newcommand{\key}[1]{{\bfseries\color{ink}#1}\enspace}
+\newcommand{\prf}{\textit{Proof.}\enspace}
+\newcommand{\done}{\nobreak\hfill\(\square\)}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\EE}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+
+\newcommand{\git}[2]{\href{https://github.com/ReviveCoding/EvidenceFork/blob/v0.1.0/#1}{#2}}
+\newcommand{\result}[2]{\git{results/#1.csv}{#2}}
+\newcommand{\src}[2]{\git{evidencefork/#1.py}{#2}}
+
+\newcommand{\source}[1]{\par\begingroup\sffamily\fontsize{8.75}{11}\selectfont\color{slate}#1\par\endgroup}
+\newenvironment{plotbox}{\par\medskip\noindent\begin{minipage}{\linewidth}\centering}{\end{minipage}\par\smallskip}
+\newcommand{\eyebrow}[1]{{\sffamily\bfseries\fontsize{9.4}{11}\selectfont\color{tealref}#1\par}}
+
+\begin{document}
+\renewcommand{\navtitle}{Decision revision and verification}
+\pdfbookmark[1]{EvidenceFork}{start}
+{\sffamily\bfseries\color{ink}\fontsize{28}{32}\selectfont EvidenceFork\par}
+\vspace{-1pt}
+{\color{ink}\fontsize{22.3}{26.5}\selectfont When to Revise a Decision and\\Which Evidence to Recheck\par}
+\vspace{3pt}
+{\sffamily\color{slate}\textbf{Jinwoo Bae}\qquad 25 December 2026\par}
+\vspace{6pt}
+\noindent{\color{grayline}\rule{\linewidth}{.7pt}}\par
+\eyebrow{ABSTRACT}
+An agent can react to a change in evidence by revising its decision, checking another fact or carrying on. EvidenceFork evaluates both decisions around an update and counts unnecessary switches separately. We examine when changing the order of checks saves work and how much of the gain survives a stronger comparison.
+
+Across 18,432 simulated requests per policy, adaptive ordering with selective rechecking reduced mean cost by \textbf{5.12\%} relative to an optimized fixed order with full rechecking. The paired change in eligible completion across 48 policy groups was $+0.054$ percentage points (95\% interval $[-0.182,+0.297]$). The lower bound cleared the prespecified noninferiority margin of $-2$ points. The experiment measured the joint effect of order and recheck scope.
+
+For independent fair bits with unit query cost, only 24 of 256 three-bit rules favor adaptive ordering over an optimized fixed order. We characterize all 24. Allowing a fixed priority to skip irrelevant facts at no cost closes every gap on three bits. On four bits, the adaptive policy still saves exactly a quarter of a check on \textbf{13,792 of 65,536} rules and ties on the rest.
+
+On ShARC, conditional trees reached 74.57\% macro accuracy, 14.04 points above class-balanced RoBERTa-base. A direct tree with the same features reached 74.49\%. The paired difference of $+0.09$ points $[-0.57,+0.73]$ leaves the contribution of the conditional structure unresolved. On passage selection and tool use, most residual errors arose when the available candidates contained no correct answer.
+
+\section{A decision after an update}\label{sec:intro}
+A payment has been approved. A second message repeats the approval number. If the original authorization remains valid, the agent can release the payment. If the message revokes authorization, the agent must stop. An evaluator that rewards every change favors needless reversals. One that rewards consistency alone favors ignoring the revocation.
+
+Even when two agents choose the right action, they may spend different amounts verifying it. Suppose an account requires a business approval or a personal approval according to its type. Checking the account type first identifies which approval matters. A fixed checklist can achieve the same saving if it can skip an irrelevant entry. Distinguishing that saving from the value of reordering the remaining checks motivates the comparison in Section~\ref{sec:order}.
+
+\pageof{Problem and prior work}
+\subsection{What the experiments measure}
+The paired evaluation holds the request fixed and changes one fact. A failure can occur before the agent chooses what to inspect. For example, multiplying several high confidence scores can leave the score for execution below every admissible threshold. Section~\ref{sec:feasible} derives a test for that failure and examines what happens when one fitted component is replaced.
+
+The planning study isolates the work needed to determine a Boolean rule. It charges one unit per fact and treats the rule as known. Section~\ref{sec:sim} returns to a setting where events can invalidate an earlier observation and force the agent to start over. Recovery charges enter the simulated cost but fall outside the static calculation.
+
+The public tasks test a separate issue. Given a proposed answer, passage or function call, when should the system use it? Sections~\ref{sec:models}--\ref{sec:errors} compare the resulting systems under each task's own scoring rule. The public examples do not form controlled before-and-after pairs.
+
+\subsection{Relation to earlier work}
+CheckList tests invariance and directional expectations \cite{checklist}. AgentAbstain pairs conditions that call for action with conditions that call for abstention \cite{abstain}. Our paired measure also scores updates for which the correct action stays the same. With three actions, an agent can correctly abandon execution yet choose the wrong alternative. Checking both endpoints catches this error.
+
+Stochastic Boolean function evaluation studies the cost of determining a rule by testing variables \cite{sbfe}. A fixed priority that skips variables with identical restrictions follows the same path as a reduced ordered binary decision diagram with that variable order \cite{bryant}. We compare expected path lengths after optimizing the priority for each rule. This objective differs from minimizing the number of nodes in the diagram. The cost of a node depends on the probability of visiting it. A fixed list can waste checks on irrelevant variables even when early stopping is allowed.
+
+Temperature scaling adjusts the confidence of a fitted predictor \cite{guo}. For a policy built from a conjunction of scores, a transformation of this kind can also make a previously unreachable action feasible. We include scaling as a control in the calibration experiment.
+
+\subsection{Evidence and scope}
+Version 0.1.0 contains the model components, group costs and benchmark contrasts \cite{release}. This report adds the fixed-priority comparison, the four-bit enumeration, a leave-one-group analysis and a calculation of the tradeoff between correct and unnecessary calls.
+
+The simulation study specified its main comparison before evaluation. We chose which practical benchmark results to emphasize after scoring. Section~\ref{sec:public} therefore places the original development-selected controls beside those comparisons.
+
+\pageof{Paired decisions}
+\section{Correctness at both endpoints}\label{sec:pairs}
+Let $x$ be a request and $e_0,e_1$ two evidence states that differ in one controlled respect. Policy $\pi$ produces $h_t=\pi(x,e_t)$ for $t\in\{0,1\}$. The reference action $a_t$ comes from the applicable rule. Sometimes the correct response is to leave the action unchanged.
+
+\begin{plotbox}
+\begin{tikzpicture}[x=1pt,y=1pt,>=Stealth,every node/.style={font=\sffamily\small},color=ink]
+\fill[mist] (0,24) rectangle (116,99);
+\node[align=center,text width=108pt] at (58,62) {Payment ready\\[4pt]\textbf{Execute}\\Approval valid};
+\draw[grayline,thick] (116,61)--(130,61);
+\draw[slate,->] (130,61)|-(148,94);
+\draw[slate,->] (130,61)|-(148,28);
+\fill[tealtint] (150,67) rectangle (465,121);
+\fill[mist] (150,1) rectangle (465,55);
+\node[anchor=west,text=tealref,font=\sffamily\bfseries\small] at (159,105){Approval revoked};
+\node[anchor=west] at (159,84){Reference action is hold};
+\node[anchor=west,font=\sffamily\bfseries\small] at (159,39){Duplicate received};
+\node[anchor=west] at (159,18){Reference action is execute};
+\draw[grayline] (310,74)--(310,114) (310,8)--(310,48);
+\node[anchor=west,align=left,font=\sffamily\footnotesize] at (320,94){Querying instead of holding\\still fails the pair.};
+\node[anchor=west,align=left,font=\sffamily\footnotesize] at (320,28){Holding at both endpoints\\is stable and wrong.};
+\end{tikzpicture}
+\captionof{figure}{Two possible updates to one request. These illustrative actions assume that revocation is conclusive and a duplicate has no effect on validity.}
+\label{fig:pair}
+\end{plotbox}
+
+For $N$ pairs let $D=\{i:a_{i0}\ne a_{i1}\}$ and $I=\{i:a_{i0}=a_{i1}\}$. Define the joint success indicator and overall paired accuracy by
+\begin{equation}
+ b_i=\ind\{h_{i0}=a_{i0},\ h_{i1}=a_{i1}\},\qquad
+ B=N^{-1}\sum_{i=1}^{N} b_i .
+\end{equation}
+The required-revision score and unnecessary-switch rate are
+\begin{equation}
+ B_D=\frac{\sum_{i\in D} b_i}{|D|},\qquad
+ U_I=\frac{\sum_{i\in I}\ind\{h_{i0}\ne h_{i1}\}}{|I|}.
+ \label{eq:metrics}
+\end{equation}
+A rate with an empty denominator is undefined. On $I$, a switch counts even if both predictions are wrong. On $D$, any pair credited by $B_D$ necessarily switches. Merely switching earns no credit.
+
+\key{A useful decomposition.} Let $W_I$ be the fraction of invariant pairs with identical but wrong predictions. Every invariant pair has two correct predictions, a switch, or two identical errors. Thus, for nonempty strata,
+\begin{equation}
+ 1-B=\frac{|D|}{N}(1-B_D)+\frac{|I|}{N}(U_I+W_I).
+ \label{eq:decomp}
+\end{equation}
+A policy that always holds has $U_I=0$ and fails every pair in $D$. Comparing overall accuracy across different mixtures of $D$ and $I$ can also obscure a change within either stratum.
+
+\source{The released \src{decisions}{pair evaluator} implements the first two equations. The archived long-rule summary gives overall accuracy and omissions. It does not contain the stratum counts needed to reconstruct all terms in Equation~\eqref{eq:decomp}.}
+
+\pageof{Action feasibility}
+\section{When execution becomes impossible}\label{sec:feasible}
+Let $r$ be the estimated probability that a request is ready, $u$ the probability it remains possible, $p$ the chance of a positive reply and $c$ the cost of a query. The synthetic study assumes $0\le r\le u\le1$, $0\le p\le1$ and $c\ge0$. Its losses for execution, holding and querying are
+\begin{equation}
+ L_X=4(1-r),\qquad L_H=r+p(u-r),\qquad L_Q=c.
+ \label{eq:loss}
+\end{equation}
+A tie goes to execution first, then holding, then querying. The coefficient four sets the relative penalty in this study. A different penalty changes the decision boundary.
+
+\key{Proposition 1.} Execution minimizes the specified loss under this tie rule exactly when
+\begin{equation}
+ r\ge \tau(u,p,c)=\max\left\{1-\frac{c}{4},\frac{4-pu}{5-p}\right\}.
+ \label{eq:tau}
+\end{equation}
+\prf The comparison $L_X\le L_Q$ gives the first lower bound. The other comparison is $4-4r\le (1-p)r+pu$, or $(5-p)r\ge4-pu$. The denominator is positive. Both inequalities must hold, and either can hold with equality.\done
+
+\subsection{A score ceiling in the fitted policy}
+In one fitted policy (E11), the readiness score multiplies a permission score $a$ by three confirmation scores $q_j$. With nonnegative scores bounded by $a_{\max}$ and $q_{\max}$, respectively,
+\begin{equation}
+ r=a\prod_{j=1}^{3}q_j\le a_{\max}q_{\max}^{3}\simeq0.689799 .
+\end{equation}
+This bound requires no independence assumption on the scores. Even the highest query price, $c=0.96$, requires $r\ge0.76$. Execution therefore incurs a loss of at least $4(1-0.689799)\simeq1.2408$, greater than any allowed query cost.
+
+\begin{plotbox}
+\begin{tikzpicture}[x=1pt,y=1pt,font=\sffamily\footnotesize]
+\fill[tealtint] (13,14) rectangle (199,28);
+\fill[grayline!45] (199,14) rectangle (302,28);
+\fill[mist] (302,14) rectangle (454,28);
+\draw[slate] (13,13)--(454,13);
+\draw[tealref,thick] (199,10)--(199,37);
+\draw[rust,thick] (302,10)--(302,37);
+\draw[<->,slate] (201,34)--(300,34);
+\node[tealref,anchor=east] at (196,42){Upper bound 0.689799};
+\node[rust,anchor=west] at (305,42){Required at least 0.76};
+\node[slate] at (250,45){0.0702};
+\foreach \x/\v in {13/0.56,72/0.60,219/0.70,366/0.80,454/0.86}{
+\draw[slate] (\x,10)--(\x,13);\node[slate] at (\x,1){\v};}
+\end{tikzpicture}
+\captionof{figure}{Readiness on a restricted horizontal scale. The query comparison alone excludes execution. The holding comparison can raise the threshold further.}
+\end{plotbox}
+
+\key{Intervention.} On the seed-43 diagnostic sample, replacing only the confirmation branch increased the execution count from zero to 129. The reverse swap reduced it from 129 to zero. Replacing permission alone failed to restore execution. This intervention identifies the branch that blocked execution. Correctness requires a separate measurement.
+
+On 1,536 held-out synthetic pairs with longer rules, calibration raised paired accuracy from 56.92\% to 100\% and reduced eligible omissions from 62.45\% to zero. State temperature scaling at $0.125$ also reached 100\%. This experiment cannot distinguish the two methods at that ceiling \cite{release,guo}.
+
+\pageof{Exact query planning}
+\section{The value of choosing the next fact}\label{sec:order}
+Consider a known Boolean rule $f$ on $n$ independent fair bits. A check costs one and reveals its bit without error. In a partial assignment $s$, the unobserved coordinates form a set $J(s)$. Write $f_s$ for the restriction of $f$ to the completions consistent with $s$. A decision is justified once $f_s$ is constant. No policy may stop earlier.
+
+A certificate is an inclusion-minimal set of observed facts sufficient to force that decision. For $x_1\lor(x_2\land x_3)$ with all bits true, both $\{1\}$ and $\{2,3\}$ certify the answer. Their sizes differ. Finding an economical path to a decision requires accounting for facts whose values are still unknown.
+
+\subsection{Three policy classes}
+\key{Fixed order $F$.} Choose a permutation before observing any answers. Follow it until the rule is decided. If the next variable has become irrelevant while the decision is still open, the policy pays for it.
+
+\key{Fixed priority with skipping $S$.} Keep the same priority but pass over a variable $i$ whenever $f_{s,i=0}=f_{s,i=1}$ as functions on the remaining bits. This test is free in the comparison. The priority among essential facts never changes.
+
+\key{Adaptive order $A$.} Choose any remaining variable after each answer. Write $V_F,V_S,V_A$ for the minimum expected remaining checks in each class. For an order $\pi$, let $T_\pi$ be its stopping time under $F$. Then
+\begin{equation}
+ V_F(\varnothing)=\min_{\pi}\EE T_\pi
+ =\min_{\pi}\sum_{t=0}^{n-1}\Prob\{f_{s_t^\pi}\ \text{is nonconstant}\}.
+ \label{eq:fixed}
+\end{equation}
+Here $s_t^\pi$ reveals the first $t$ bits of $\pi$. The identity follows by writing $T_\pi$ as the sum of indicators that a further check is needed.
+
+\key{Proposition 2.} For decided states $V_A(s)=0$. At every undecided state,
+\begin{equation}
+ V_A(s)=1+\min_{i\in J(s)}
+ \frac{V_A(s_{i=0})+V_A(s_{i=1})}{2},
+ \qquad V_A(s)\le V_S(s)\le V_F(s).
+ \label{eq:bellman}
+\end{equation}
+\prf Induct on the number of unobserved bits. Each first query costs one and leaves two equiprobable subproblems with one fewer bit. The induction hypothesis gives the optimum of each. A minimizing query followed by those continuations attains the bound. Randomization averages first-query values and cannot improve their minimum.
+
+An adaptive policy can implement the skip rule. For any given order, skipping an irrelevant bit preserves the residual function, and later restrictions preserve that irrelevance. Coupling both executions on the same world shows that skipping cannot increase the query count. Minimizing over orders gives the second inequality.\done
+
+There are at most $3^n$ partial assignments, since each fact is unknown, zero or one. A memoized recursion considers at most $n$ actions per state, in addition to the work of testing whether the residual is constant. The explicit truth table itself has $2^n$ entries. These costs restrict exact planning to small rules.
+
+\pageof{Finite characterization}
+\subsection{A sharp distinction between three and four facts}
+\key{Lemma 1.} On three fair bits $V_S=V_A$. The only rules with $V_F>V_A$ are selectors between two different signed literals. For those rules $V_F=2.5$ and $V_S=V_A=2$.
+
+\prf Constant rules cost zero under every policy. Otherwise take an optimal first query. Each residual is constant, a literal, or a function of two essential bits. For two essential bits, there is one exceptional truth-table entry or the function is parity or its complement. Either order costs $1.5$ in the former case and $2$ in the latter. Only a literal strictly prefers one order under $F$. The two branches thus admit a common optimal continuation unless they are literals on different bits. Free skipping also resolves that conflict.
+
+In the exceptional case, asking the selector first leaves exactly one essential literal. No single observation can determine the output, so two checks are optimal. If the selector is among the first two fixed queries, the wrong data bit is queried half the time. If both data bits come first, the signed values disagree half the time. Any fixed order therefore pays for a third query with probability $1/2$. There are three choices of selector, two assignments of the other variables to branches and four sign patterns. Only the selector has two literal restrictions. Fixing a data bit leaves the selector and the other data bit essential. Thus $3\cdot2\cdot4=24$ distinct rules have a strict gap.\done
+
+\begin{plotbox}
+\begin{tikzpicture}[x=1pt,y=1pt,font=\sffamily\footnotesize,>=Stealth,
+box/.style={fill=mist,inner sep=4pt,text=ink},branch/.style={->,slate,line width=.55pt}]
+\draw[grayline] (218,2)--(218,88);
+\node[tealref,font=\sffamily\small\bfseries] at (101,84){Three bits, two possible literals};
+\node[tealref,font=\sffamily\small\bfseries] at (346,84){Four bits, table 361};
+\node[box] (a) at (101,57){Check selector $x$};
+\node[box] (b) at (45,13){Check $y$};
+\node[box] (e) at (157,13){Check $z$};
+\draw[branch] (a)--node[above left]{0}(b);\draw[branch] (a)--node[above right]{1}(e);
+\node[box] (u) at (346,57){Check $a$};
+\node[box,align=center] (v) at (285,13){Prefer $b$ or $c$\\2.25 more};
+\node[box,align=center] (w) at (407,13){Prefer $d$\\2.00 more};
+\draw[branch] (u)--node[above left]{0}(v);\draw[branch] (u)--node[above right]{1}(w);
+\end{tikzpicture}
+\captionof{figure}{In the selector, one data bit becomes irrelevant. In table 361, all three remaining bits are essential in both branches, yet a different priority is optimal. Appendix~\ref{app:proof} derives the costs.}
+\end{plotbox}
+
+\begin{minipage}{\linewidth}
+\captionof{table}{Exact census from an empty state. Each truth table has equal weight. Savings are expected checks per evaluation.}
+\label{tab:census}
+\centering\tbl
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+Facts & Truth tables & $V_F>V_A$ & $V_S>V_A$ & Largest $V_S-V_A$\\
+\midrule
+3 & 256 & 24 & 0 & 0\\
+4 & 65,536 & 35,416 & 13,792 & 0.25\\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+
+Table 361 illustrates the four-bit distinction. It accepts a world when the first three bits are all zero, or when exactly two are one and the fourth is zero. Its best priority order costs $3.375$ checks. Choosing the second query after the first answer reduces the cost to $3.125$. In this example, even a free relevance test cannot tell the system which of three essential facts to prefer.
+
+The release counted gains against $F$ for three bits. Our expanded census found 35,416 four-bit functions on which $A$ improves on $F$. Free skipping closes that gap for 21,624 of them. For the remaining 13,792, $A$ saves exactly $0.25$ checks relative to $S$. These counts give equal weight to every truth table. They say nothing about how often a particular rule occurs in practice. Appendix~\ref{app:enum} gives executable code.
+
+\pageof{Event simulation}
+\section{Cost of rechecking changing evidence}\label{sec:sim}
+In the v6.2 simulation, each strategy handled the same 18,432 requests across three seeds. A common rule proposed actions. Both strategies in the primary comparison could stop once justified and could replan after a new event. R3T optimized an initial fixed order under a uniform prior, then performed full rechecking. R4S adapted to answers and limited rechecking to evidence needed to justify the action.
+
+\subsection{Estimand and comparison}
+For each of 48 paired policy groups, let $C_{g0}$ and $C_{g1}$ be mean simulated costs per request under R3T and R4S. Let $e_{g0},e_{g1}$ be eligible completion proportions. With the bar denoting an equally weighted mean over groups, define
+\begin{equation}
+ d_g=C_{g0}-C_{g1},\qquad
+ R=1-\frac{\bar C_1}{\bar C_0},\qquad
+ \Delta_e=\frac{100}{48}\sum_{g=1}^{48}(e_{g1}-e_{g0}).
+ \label{eq:sim}
+\end{equation}
+A positive $d_g$ favors R4S. $R$ is a ratio of means. Averaging group percentages instead would give greater weight to the same absolute saving in a lower-cost group. Completion differences are in percentage points.
+
+\begin{plotbox}
+\captionof{table}{Mean simulated cost per request by order and scope. The final row and column give absolute savings along each direction, calculated from the displayed cells.}
+\label{tab:sim}
+\tbl
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Order & Full recheck & Selective recheck & Saving from scope\\
+\midrule
+Optimized fixed & R3T \quad 0.0394403 & R3S \quad 0.0390719 & 0.0003684\\
+Adaptive & R4 \quad 0.0377413 & R4S \quad 0.0374212 & 0.0003201\\
+\midrule
+Saving from order & 0.0016990 & 0.0016507 & \\
+\bottomrule
+\end{tabular*}
+\end{plotbox}
+
+\subsection{Lower mean cost at the prespecified margin}
+Mean cost fell by \textbf{5.12\%}. The absolute reduction was 0.002019 simulated cost units per request (95\% interval $[0.001095,0.002978]$). This interval is on the absolute scale. The study reported mean eligible completion of 93.12\% under R3T and 93.18\% under R4S. Using the unrounded group differences gives $\Delta_e=+0.054$ points, with a 95\% interval of $[-0.182,+0.297]$.
+
+The joint criterion required positive cost savings and a completion change above $-2$ points. The lower completion bound clears that margin and the interval includes zero. The archived joint test gave Holm-adjusted $p=0.000213$ \cite{release}. Completion met the noninferiority criterion. The interval allows a small increase or decrease.
+
+Restarts fell from 1,164 to 1,038. Neither strategy recorded an unauthorized execution. These are observed counts under the simulator's rules. The study cannot establish a zero error probability under unobserved events.
+
+\pageof{Variation across groups}
+\subsection{Which groups paid more?}
+\begin{plotbox}
+\begin{tikzpicture}[x=8.82pt,y=7.55pt,font=\sffamily\footnotesize]
+\foreach \z in {-4,0,4,8,12}{
+ \draw[grayline,line width=.35pt] (0,\z)--(48,\z);
+ \node[anchor=east,slate] at (-.24,\z){$\z$};}
+\foreach \v [count=\j from 0] in {-3.8394758,-3.4961156,-2.6582306,-2.3582281,-1.3297123,-1.0656513,-0.7871394,-0.6777599,0.0898368,0.1074111,0.1601355,0.1620983,0.1757557,0.2085774,0.2136632,0.2382627,0.2831773,0.2968562,0.3542705,0.3554448,0.3612942,0.4304466,0.4355234,0.5124790,0.5280959,0.9859096,0.9980159,1.1073977,1.1757513,1.4120928,2.2038746,2.3695036,2.5554419,3.1179394,3.7878682,4.3308362,4.5359108,5.3679431,5.5171579,5.8050490,6.7937341,7.0476348,7.0726302,7.2781010,7.8937357,8.0370777,8.0757634,10.7456892}{
+  \ifdim\v pt<0pt \def\barfill{rust}\else\def\barfill{sea}\fi
+  \fill[\barfill] (\j+.10,0) rectangle (\j+.90,\v);}
+\draw[slate] (0,0)--(48,0);
+\node[anchor=west,slate] at (0,13.7){Cost saved per request, in thousandths of a simulated unit};
+\node[anchor=west,rust] at (.4,2.1){8 groups cost more};
+\node[anchor=east,tealref] at (48,-2.25){40 groups cost less};
+\end{tikzpicture}
+\captionof{figure}{All 48 paired group differences, sorted from the largest increase in cost to the largest saving. Each bar is $1{,}000(C_{g0}-C_{g1})$. The plot uses the \result{v62_groups}{released group means}.}
+\label{fig:groups}
+\end{plotbox}
+
+The median saving was 0.000520, about one quarter of the mean. The eight cost increases reached 0.003839 units and the largest saving reached 0.010746. Recalculating $R$ after deleting each group in turn gives a range of 4.65\% to 5.41\%. This range measures sensitivity to a single group. It is separate from the interval estimate in Section~5.2.
+
+\begin{center}
+\begin{minipage}{.94\linewidth}
+\centering\tbl
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+R4S cost & Completion lower & Unchanged & Higher & Total\\
+\midrule
+Lower & 5 & 29 & 6 & 40\\
+Higher & 2 & 6 & 0 & 8\\
+\midrule
+Total & 7 & 35 & 6 & 48\\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+\end{center}
+Five of the 40 groups with savings also had lower completion. Two other groups lost completion and paid more. A mean noninferiority result therefore gives no groupwise guarantee.
+
+\subsection{Order, scope and other costs}
+Changing order saved about 0.00165 to 0.00170 units per request. Narrowing the recheck saved about 0.00032 to 0.00037 (Table~\ref{tab:sim}). The scope saving fell by 0.0000483 units with adaptive ordering. The experiment did not include the free-skip policy $S$ as a separate arm. The four cells cannot identify the extra value of changing priority among essential variables. A separate strategy, R5, cost slightly less at 0.0372673.
+
+In a separate v8 study, updating only clauses touched by a changed fact reduced mean checks per trajectory from 72 to 21.97 (69.5\%). All observed intermediate states agreed with full recomputation. Appendix~\ref{app:proof} gives the invariant for a fixed dependency index. Counting clauses excludes the cost of detecting changes and looking up dependencies.
+
+
+\pageof{Answering and dialogue}
+\section{From evidence scores to decisions}\label{sec:models}
+\begin{minipage}{\linewidth}
+\captionof{table}{Inputs and closest controls. The public tasks retain their original endpoints.}
+\label{tab:tasks}
+\centering\sffamily\fontsize{9.1}{10.8}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.14}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
+\toprule
+Task & Information available to the candidate & Matched comparison\\
+\midrule
+WikiQA & TANDA Large list and representations & Direct head, same targets\\
+ShARC & Semantic, dialogue and rule features & Direct tree, same features\\
+TyDi English & BM25 top four and MiniLM list scores & General review branch\\
+BFCL Live & Three proposals and the tool descriptions & Vote on the same proposals\\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+
+\subsection{Answer triggering on WikiQA}
+For WikiQA, let $u$ be the probability that the list contains an answer and $v$ the conditional probability that its top sentence is correct. In the order correct top, wrong top with an answer elsewhere, and no answer, the conditional head predicts
+\begin{equation}
+ P=(uv,\ u(1-v),\ 1-u),\qquad u=\sigma(a),\quad v=\sigma(b).
+\end{equation}
+The candidate uses TANDA Large \cite{tanda} at inference. Inputs include the top and pooled hidden states, score gaps, entropy and lexical overlap. The auxiliary targets record whether two rankers agree on the top sentence and the probability the second ranker assigns to the first ranker's choice at softmax temperature two. The second ranker is absent at inference. The released head adds $0.25$ times the auxiliary binary cross-entropy to the state log loss. A training-fold threshold on the top-correct probability determines whether to answer \cite{wikiqa,release}.
+
+The matched direct head applies a softmax to $(a-\log 2+b/2,\ a-\log 2-b/2,\ 0)$. Summing the first two masses and taking odds against the last gives
+\begin{equation}
+ \operatorname{logit} P_{\rm direct}(\text{answer exists})
+ =a+\log\cosh(b/2).
+ \label{eq:cosh}
+\end{equation}
+At fixed $a$ the direct head couples confidence in the top verdict to answerability. Both heads have conditional top probability $\sigma(b)$. A flexible predictor can absorb the extra term by shifting $a$.
+
+\subsection{Four decisions on ShARC}
+For relevance $p$, sufficiency conditional on relevance $q$ and a positive verdict conditional on both $y$, define
+\begin{equation}
+ (P_Y,P_N,P_M,P_I)=\big(pqy,\ pq(1-y),\ p(1-q),\ 1-p\big).
+ \label{eq:dialog}
+\end{equation}
+\key{Proposition 3.} Equation~\eqref{eq:dialog} defines a bijection from $(0,1)^3$ onto the interior of the four-class probability simplex. Its negative log likelihood is a sum of masked binary losses.
+
+\prf For any positive vector of unit sum, recover $p=1-P_I$, $q=(P_Y+P_N)/p$ and $y=P_Y/(P_Y+P_N)$. Each ratio is in $(0,1)$ and substitution recovers every mass. Factoring the probability of the observed label and taking its negative logarithm gives one term for each visited node, as detailed in Appendix~\ref{app:proof}.\done
+
+The ShARC classifier uses class-weighted histogram trees on semantic, conversational and rule features \cite{sharc}. The direct tree receives the same features. This pointwise identity gives no accuracy guarantee for a fitted tree.
+
+\pageof{Passage and function selection}
+\subsection{Passage review on TyDi QA}
+The English Primary SelectP study uses the same four BM25 passages for each ranker \cite{tydi}. The candidate starts from abstention and uses frozen MiniLM scores, learned list scores and a review head. For valid, distinct nodes $i,j$, let $s_{ij}$ denote support, $c_{ij}$ conflict and $d_{ij}$ similarity clipped to $[0,1]$. The head discounts repeated support from source $j$ according to
+\begin{equation}
+ \widetilde s_{ij}=\frac{s_{ij}}{1+\sum_{\ell\ne j}d_{\ell j}}.
+\end{equation}
+The sum includes only valid links. Separate attention distributions weight support and conflict messages. The discount limits one input to the attention calculation. Duplicate nodes can still affect normalization, so the rule gives no general invariance guarantee.
+
+For a change from the current action to $j$, define probabilities $p_+,p_-,p_0$ of gain, loss and tie. Let $m_+,m_-$ be the predicted gain and loss magnitudes. A three-point distribution on $\{m_+,-m_-,0\}$ gives the following mean and variance before numerical flooring,
+\begin{equation}
+ \mu_j=p_+m_+-p_-m_-,\qquad
+ v_j=p_+m_+^2+p_-m_-^2-\mu_j^2 .
+\end{equation}
+With $k$ alternatives, optional mixing weight $\eta$, direct utility gap $b_j$, penalty $\gamma$ and switching cost $c$, the implementation computes
+\begin{equation}
+ G_j=(1-\eta)\mu_j+\eta b_j
+      -\gamma\sqrt{\max(v_j,10^{-6})}\sqrt{2\log(1+k)}-c .
+ \label{eq:switch}
+\end{equation}
+It switches only for a unique maximizer with $G_j>10^{-7}$. The penalty discourages uncertain switches as the list grows. Its scale comes from the fitted three-point distribution and carries no coverage guarantee. The review head alone has 14,551 parameters. Its training setup used width 20, nine epochs, batch size 192, AdamW at 0.003 and a pairwise loss weight of 0.3.
+
+\subsection{Function and argument selection on BFCL}
+The local Hammer2.1-0.5B Q8\_0 model supplies native, prompted and schema-constrained proposals. Voting requires two valid normalized proposals to agree. The review rule weights the three sources by $(0.5,0.25,0.25)$. Let $V$ be total valid weight, $N_j$ the weight agreeing on function names and $E_j$ the weight agreeing on the entire normalized call. With lexical relevance $L_j$ and argument support $H_j$, the scores are
+\begin{equation}
+ R_j=0.55N_j+0.25V+0.20L_j,\qquad Q_j=0.5E_j+0.5H_j .
+\end{equation}
+Invalid proposals score zero. Ties favor native, then schema-constrained, then prompted proposals. The rule selects the largest $R_jQ_j$ and emits the call only if $R_j\ge0.44$, $Q_j\ge0.37$ and $R_jQ_j\ge0.26$. The fixed rule can abstain. We scored proposed calls without executing them. The evaluation covers four BFCL v4 Live abstract syntax tree (AST) categories and separate relevance diagnostics \cite{bfcl}.
+
+\source{Implementation details are in \src{answer}{answer.py}, \src{dialogue}{dialogue.py}, \src{review}{review.py} and \src{tools}{tools.py}. Appendix~\ref{app:repro} gives the input requirements.}
+
+\pageof{Paired benchmark comparisons}
+\section{Performance depends on the comparator}\label{sec:public}
+Practical controls include MS MARCO MiniLM-L6-v2, Qwen3-Reranker-0.6B and RoBERTa-base. Haystack, Alibaba Cloud OpenSearch and customer-service research document uses of these model families \cite{haystack,aliyun,chen}. Each comparison uses local systems on the same examples. No commercial endpoint was queried.
+
+\begin{minipage}{\linewidth}
+\captionof{table}{Paired scores in percent. Differences are candidate minus control in percentage points, calculated before rounding. The rightmost column gives marginal 95\% intervals.}
+\label{tab:main}
+\centering
+\begin{tikzpicture}[x=1pt,y=-1pt,font=\sffamily\fontsize{9.1}{10.2}\selectfont,text=ink]
+\fill[ink] (0,0) rectangle (468,19);
+\foreach \t/\x/\a in {Control/5/west,Base/177/east,Candidate/233/east,Difference/293/center,Estimate and interval/463/east}
+  \node[anchor=\a,text=white,font=\sffamily\bfseries\fontsize{8.6}{10}\selectfont,inner sep=0pt] at (\x,9.5){\t};
+\newcommand{\fgroup}[2]{\fill[tealtint] (0,#1) rectangle (468,#1+17);
+\node[anchor=west,text=tealref,inner sep=0pt,font=\sffamily\bfseries\fontsize{8.9}{10}\selectfont] at (5,#1+8.5){#2};}
+\newcommand{\frow}[8]{
+ \node[anchor=west,inner sep=0pt] at (5,#1){#2};
+ \node[anchor=east,inner sep=0pt] at (177,#1){#3};
+ \node[anchor=east,inner sep=0pt] at (233,#1){#4};
+ \foreach \t in {-10,10,20}{\draw[grayline!65,line width=.27pt] ({276+3.48*\t},#1-8)--({276+3.48*\t},#1+8);}
+ \draw[slate,line width=.55pt] (276,#1-8)--(276,#1+8);
+ \draw[#8,line width=1.2pt] ({276+3.48*(#6)},#1)--({276+3.48*(#7)},#1);
+ \foreach \t in {#6,#7}{\draw[#8,line width=.8pt] ({276+3.48*\t},#1-2.3)--({276+3.48*\t},#1+2.3);}
+ \fill[#8] ({276+3.48*(#5)},#1) circle[radius=2.15pt];
+ \node[anchor=east,inner sep=0pt,text=#8] at (463,#1){$#5\;\,[#6,\,#7]$};}
+\fgroup{19}{WikiQA\quad/\quad Answer-triggering F1\quad/\quad 633 questions, 633 groups}
+\frow{44}{Qwen3 Q8\_0 threshold}{53.79}{68.12}{+14.33}{9.38}{19.34}{tealref}
+\frow{60}{MiniLM threshold}{54.30}{68.12}{+13.82}{8.42}{19.34}{tealref}
+\frow{76}{Matched direct head}{68.49}{68.12}{-0.37}{-1.19}{0.47}{neutral}
+\frow{92}{TANDA Large + null}{69.63}{68.12}{-1.51}{-3.72}{0.55}{neutral}
+\fgroup{100}{ShARC\quad/\quad Four-class macro accuracy\quad/\quad 8,276 examples, 247 groups}
+\frow{125}{Balanced RoBERTa-base}{60.53}{74.57}{+14.04}{11.52}{16.48}{tealref}
+\frow{141}{Matched direct tree}{74.49}{74.57}{+0.09}{-0.57}{0.73}{neutral}
+\frow{157}{DGM}{80.66}{74.57}{-6.09}{-8.07}{-4.24}{rust}
+\fgroup{165}{TyDi English\quad/\quad Passage F1\quad/\quad 1,031 validation questions, 929 groups}
+\frow{190}{MiniLM threshold}{37.10}{45.74}{+8.64}{6.14}{11.19}{tealref}
+\frow{206}{Qwen3-0.6B threshold}{39.60}{45.74}{+6.15}{2.90}{9.51}{tealref}
+\frow{222}{Matched general branch}{45.32}{45.74}{+0.42}{-0.42}{1.31}{neutral}
+\frow{238}{Selected MiniLM}{46.49}{45.74}{-0.75}{-1.64}{0.11}{neutral}
+\frow{254}{Selected TANDA}{50.05}{45.74}{-4.30}{-7.11}{-1.52}{rust}
+\fgroup{262}{BFCL Live\quad/\quad Correct function and arguments\quad/\quad 1,351 AST items, 535 groups}
+\frow{287}{Majority vote}{49.44}{56.99}{+7.55}{5.66}{9.37}{tealref}
+\frow{303}{Schema decoding}{56.77}{56.99}{+0.22}{-2.35}{2.80}{neutral}
+\foreach \t in {-10,0,10,20}{\node[slate,font=\sffamily\scriptsize] at ({276+3.48*\t},321){$\t$};}
+\end{tikzpicture}
+\captionof{figure}{Points and intervals in Table~\ref{tab:main}. Values to the right of zero favor the candidate. A line crossing zero leaves the direction unresolved. Each row uses the metric named in its group heading.}
+\label{fig:forest}
+\end{minipage}
+
+WikiQA F1 improved by 14.33 points over Qwen3 and 13.82 over MiniLM. Both comparisons change the encoder to TANDA Large. The matched direct head with the same targets scored 0.37 points higher than the conditional head. On ShARC, the 14.04-point gain against balanced RoBERTa-base narrowed to 0.09 points when the features and tree family were matched.
+
+The development-selected controls scored higher on all three language tasks. The retained systems included TANDA Large with a null option for WikiQA and DGM for ShARC \cite{dgm}. On TyDi, even the selected MiniLM model with the same encoder scored 0.75 points higher than the review system.
+
+\pageof{Inference and ablations}
+\subsection{How the comparisons were tested}
+Each contrast pairs methods on the same questions or groups. The archived two-sided intervals use percentiles from 10,000 paired cluster bootstrap draws. The 95\% level applies to each contrast separately. For the one-sided permutation tests, seeds 17, 29 and 43 moved together within each group. Reusing a fixed prediction across seeds adds no independent observations.
+
+For $m$ hypotheses with ordered raw values $p_{(1)}\le\cdots\le p_{(m)}$, the Holm adjustment \cite{holm} gives
+\begin{equation}
+ p^{\rm adj}_{(i)}=\min\left\{1,\ \max_{j\le i}\big[(m-j+1)p_{(j)}\big]\right\}.
+ \label{eq:holm}
+\end{equation}
+The archive provides the raw values for this calculation. Repeating the underlying tests requires the original prediction pairs.
+
+\key{WikiQA and ShARC (E3).} The 18 planned tests included the WikiQA thresholds for Qwen3 and MiniLM and the ShARC comparison with balanced RoBERTa-base. Each of those three has adjusted $p=0.0018$. Seven of the 18 tests passed at 0.05, including several related RoBERTa variants. Their shared data and model families preclude treating them as seven independent replications. We selected the highlighted practical baselines for discussion after scoring.
+
+\key{TyDi English (E4).} The primary family reserved nine tests. Six unused slots entered at $p=1$. None of the three tested differences passed. Multiplying each threshold comparison's raw $p$ by 239 gives 0.0239 after rounding. This post hoc Bonferroni calculation leaves the original decision unchanged. Of the 239 contrasts, 53 contain seed 17 alone. Both highlighted threshold comparisons cover all three seeds. BFCL results are descriptive.
+
+\subsection{What changes when the encoder stays fixed?}
+Relative to a MiniLM threshold, TyDi passage F1 rose from 37.10\% to 45.74\% with the same underlying encoder and BM25 top four. The 8.64-point difference includes list training, evidence review and the switch policy. A learned list with a null option reached 42.44\%. The matched general branch reached 45.32\%.
+
+Removing the links yielded 45.89\% and shuffling links yielded 46.39\%. Relative to these controls, the review model's differences were $-0.15$ points $[-1.13,0.85]$ and $-0.64$ points $[-1.54,0.22]$, respectively. Neither contrast establishes a gain from the pairwise links. Both interventions change more than the separation of support and conflict.
+
+The selected MiniLM alternative scored 46.49\%. Against it, the review model improved the Brier score for decision correctness from 0.20697 to 0.20345 while losing 0.75 points of passage F1. The Brier score measures the accuracy of the reported probabilities. Passage F1 depends on which passages the system submits at the chosen threshold.
+
+\source{Appendix~\ref{app:tests} gives the complete primary test families. The \result{e3_paired}{E3} and \result{e4_paired}{E4} tables supply the contrasts, intervals and seed-level differences.}
+
+\pageof{Candidate availability and errors}
+\section{Which errors can review repair?}\label{sec:errors}
+For an answerable item, let $C$ indicate that the supplied list contains at least one correct candidate. Let $Y$ indicate a correct submission by a system that can only choose a listed candidate or abstain. Then $Y\le C$ for every item, and consequently
+\begin{equation}
+ 1-\EE Y=\Prob(C=0)+\Prob(C=1,Y=0),\qquad \EE Y\le \Prob(C=1).
+ \label{eq:cap}
+\end{equation}
+Reselection can reduce only the second term. The first is fixed by the supplied list. The bound no longer applies if the policy may generate a new answer or retrieve new evidence.
+
+\subsection{Passage retrieval and abstention}
+\begin{plotbox}
+\begin{tikzpicture}[x=.747pt,y=1pt,font=\sffamily\footnotesize]
+\fill[tealref] (0,0) rectangle (228,24);
+\fill[neutral] (228,0) rectangle (483,24);
+\fill[rust!82] (483,0) rectangle (571.7,24);
+\fill[ink] (571.7,0) rectangle (597,24);
+\node[white] at (114,12){228 correct};
+\node[white] at (355.5,12){255 absent from top four};
+\node[white] at (527,12){88.7};
+\draw[slate] (527,0)--(527,-7)--(476,-7);
+\node[anchor=east,slate] at (476,-7){Abstained with answer available};
+\draw[slate] (584.35,0)--(584.35,-22)--(536,-22);
+\node[anchor=east,slate] at (536,-22){25.3 wrong selections with answer available};
+\end{tikzpicture}
+\captionof{figure}{All 597 answerable TyDi English questions. Counts are means across seeds. The same list contained a correct passage for 342 questions.}
+\label{fig:recovery}
+\end{plotbox}
+The recall ceiling was $342/597=57.29\%$. A correct passage was missing in 255 of the 369 mean errors, about 69.1\%. Passage F1 also depends on false submissions. Against the selected MiniLM control, review avoided nine spurious answers on unanswerable questions and lost eight correct passages per seed.
+
+\subsection{Correct calls and unnecessary calls}
+Of 581 BFCL Live AST errors, 460 lacked a correct proposal. Reselection could repair at most 121, giving an oracle ceiling of $(770+121)/1{,}351=65.95\%$ for this pool. The observed review score was 56.99\%. A separate set of 884 irrelevant requests in 396 groups measures false calls \cite{release}.
+
+\begin{center}
+\begin{minipage}{.98\linewidth}\centering\tbl
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Policy & Native & Prompt & Schema & Validator & Vote & Review\\
+\midrule
+Correct calls / 1,351 & 765 & 404 & 767 & 767 & 668 & 770\\
+False calls / 884 & 262 & 184 & 671 & 577 & 117 & 149\\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+\end{center}
+
+Against schema decoding, review reduced false calls by 59.05 points (95\% interval for review minus schema $[-62.99,-54.80]$). The corresponding difference in correct calls was $+0.22$ points $[-2.35,2.80]$. Against voting, the false-call rate rose 3.62 points $[1.53,6.18]$. If each additional correct call earns one unit and each extra false call costs $\lambda$, the observed advantage over voting is $102-32\lambda$. It vanishes at $\lambda=3.1875$ for this sample mix. This illustration ignores all other costs and has no leaderboard interpretation.
+
+\pageof{Operating costs and conclusions}
+\section{Practical limits and conclusions}\label{sec:limits}
+\subsection{The cost of a follow-up}
+ShARC macro accuracy gives equal weight to recall in each of four classes. It does not assign a cost to interrupting the user. Against class-balanced RoBERTa-base, the mean number of missed necessary questions fell from 1,339 to 775.3 per seed (42.1\%). Unnecessary questions rose from 924.7 to 1,007 (8.9\%). The preferred system depends on the relative costs of a missed question and an unnecessary interruption.
+
+On the 961 examples where the correct binary verdict contradicted the latest yes/no reply, accuracy fell to 29.80\% for the conditional system. DGM reached 66.08\% on those same examples. The overall score conceals this failure on decisions that require reversing the last reply.
+
+\begin{plotbox}
+\captionof{table}{Offline CPU time per item in milliseconds on an Intel Core i9-13900HX. Each entry averages the corresponding per-seed quantile in the \result{cpu}{timing archive}. Fixed systems have a single timing record.}
+\label{tab:cpu}
+\tbl
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Task & Local system & Median & 95th percentile & Encoder calls per run\\
+\midrule
+WikiQA & MiniLM threshold & 39.71 & 111.21 & 6,165\\
+ & Qwen3-0.6B Q8\_0 & 2,137.28 & 5,298.49 & 6,165\\
+ & TANDA Large + null & 1,066.53 & 2,938.54 & 6,165\\
+ & Conditional head & 1,066.51 & 2,938.51 & 6,165\\
+\addlinespace[2pt]
+ShARC & Balanced RoBERTa-base & 97.92 & 184.13 & 8,276\\
+ & DGM & 324.86 & 955.46 & 8,276\\
+ & Conditional trees & 36.76 & 66.40 & 6,675\\
+\bottomrule
+\end{tabular*}
+\end{plotbox}
+
+The ShARC mean of median times fell 62.46\% relative to the balanced classifier. The conditional system made fewer encoder calls. WikiQA took roughly half the Qwen3 time and about 27 times the MiniLM time. Shared encoder work and batch time were allocated to the systems that used them. Input lengths, batching, cache state and machine load varied. These measurements cannot isolate head speed or predict service latency.
+
+\subsection{Where further verification is worth the cost}
+The combined policy saved 5.12\% in the simulation while meeting the completion margin. How much did changing the order of essential facts contribute? The three-bit analysis shows why the fixed checklist alone cannot answer that question. Free skipping closes every three-bit gap, yet some four-bit rules still reward a change of priority. A direct comparison in the simulator would hold recheck scope constant and charge both policies for detecting relevance and planning.
+
+On TyDi, a different choice among the same four passages could recover at most 114 of the 369 mean errors on answerable questions. The other 255 require a better candidate list. For tool selection the decision is different. Review recovered 102 correct calls relative to voting at the cost of 32 additional false calls. The value of that exchange depends on the requests a system receives and the consequences of an unnecessary call.
+
+\pageof{References}
+\phantomsection\addcontentsline{toc}{section}{References}
+\begingroup
+\fontsize{10.0}{12.45}\selectfont
+\begin{thebibliography}{16}
+\setlength{\itemsep}{4.4pt}\setlength{\parskip}{0pt}
+\bibitem{release} J. Bae. \href{https://github.com/ReviveCoding/EvidenceFork/releases/tag/v0.1.0}{EvidenceFork, version 0.1.0}. Software and archived results, 25 December 2026. See the \git{docs/methods.md}{methods}, \git{docs/results.md}{evaluation record} and \href{https://github.com/ReviveCoding/EvidenceFork/blob/821a8a930ba21ed839ff44ddcf399c825148233c/README.md}{documentation revision 821a8a9}.
+\bibitem{checklist} M. T. Ribeiro, T. Wu, C. Guestrin and S. Singh. \href{https://aclanthology.org/2020.acl-main.442/}{Beyond accuracy: Behavioral testing of NLP models with CheckList}. \textit{ACL}, 4902--4912, 2020.
+\bibitem{abstain} X. Liu, Y. E. Zhang, V. Kasprova, P. Rabbani, P. S. Zahraei, T. Zhang, A. Ebrahimpour-Boroojeny and V. Chandrasekaran. \href{https://arxiv.org/abs/2607.10059}{AgentAbstain: Do LLM agents know when not to act?} arXiv:2607.10059, 2026.
+\bibitem{sbfe} L. Hellerstein, D. Kletenik, N. Liu and R. T. Witter. \href{https://arxiv.org/abs/2208.03810}{Adaptivity gaps for the stochastic Boolean function evaluation problem}. \href{https://doi.org/10.1007/978-3-031-18367-6_10}{\textit{WAOA}}, LNCS 13538, 190--210, 2022.
+\bibitem{bryant} R. E. Bryant. \href{https://www.cs.cmu.edu/~bryant/pubdir/hmc-bdd18.pdf}{Binary decision diagrams: An algorithmic basis for symbolic model checking}. \textit{Handbook of Model Checking}, Springer, 191--218, 2018.
+\bibitem{guo} C. Guo, G. Pleiss, Y. Sun and K. Q. Weinberger. \href{https://proceedings.mlr.press/v70/guo17a.html}{On calibration of modern neural networks}. \textit{ICML}, PMLR 70, 1321--1330, 2017.
+\bibitem{wikiqa} Y. Yang, W.-t. Yih and C. Meek. \href{https://aclanthology.org/D15-1237/}{WikiQA: A challenge dataset for open-domain question answering}. \textit{EMNLP}, 2013--2018, 2015.
+\bibitem{tanda} S. Garg, T. Vu and A. Moschitti. \href{https://arxiv.org/abs/1911.04118}{TANDA: Transfer and adapt pre-trained transformer models for answer sentence selection}. \href{https://doi.org/10.1609/aaai.v34i05.6282}{\textit{AAAI}}, 34(5), 2020.
+\bibitem{sharc} M. Saeidi, M. Bartolo, P. Lewis, S. Singh, T. Rockt\"aschel, M. Sheldon, G. Bouchard and S. Riedel. \href{https://aclanthology.org/D18-1233/}{Interpretation of natural language rules in conversational machine reading}. \textit{EMNLP}, 2087--2097, 2018.
+\bibitem{dgm} S. Ouyang, Z. Zhang and H. Zhao. \href{https://aclanthology.org/2021.findings-acl.279/}{Dialogue graph modeling for conversational machine reading}. \textit{Findings of ACL-IJCNLP}, 3158--3169, 2021.
+\bibitem{tydi} J. H. Clark, E. Choi, M. Collins, D. Garrette, T. Kwiatkowski, V. Nikolaev and J. Palomaki. \href{https://aclanthology.org/2020.tacl-1.30/}{TyDi QA: A benchmark for information-seeking question answering in typologically diverse languages}. \textit{Transactions of the Association for Computational Linguistics}, 8, 454--470, 2020.
+\bibitem{bfcl} S. G. Patil, H. Mao, F. Yan, C. C.-J. Ji, V. Suresh, I. Stoica and J. E. Gonzalez. \href{https://proceedings.mlr.press/v267/patil25a.html}{The Berkeley Function Calling Leaderboard (BFCL): From tool use to agentic evaluation of large language models}. \textit{ICML}, PMLR 267, 48371--48392, 2025.
+\bibitem{haystack} deepset. \href{https://docs.haystack.deepset.ai/docs/3.4/huggingfaceteiranker}{HuggingFaceTEIRanker}. Haystack 3.4 documentation. The example uses the MS MARCO MiniLM-L6-v2 cross-encoder.
+\bibitem{aliyun} Alibaba Cloud. \href{https://help.aliyun.com/en/open-search/ai-search-open-platform/ranker-api-details}{OpenSearch ranking service API}. Documentation for available reranking models, including Qwen3-0.6B.
+\bibitem{chen} Z. Chen, B. Xie, S. Srinivasan, M. Ramanathan, R. Maragoud and Q. Liu. \href{https://aclanthology.org/2025.emnlp-industry.72/}{LLM-based dialogue labeling for multiturn adaptive RAG}. \textit{EMNLP Industry Track}, 1044--1056, 2025.
+\bibitem{holm} S. Holm. \href{https://www.jstor.org/stable/4615733}{A simple sequentially rejective multiple test procedure}. \textit{Scandinavian Journal of Statistics}, 6(2), 65--70, 1979.
+\end{thebibliography}
+\endgroup
+
+\appendix
+\pageof{Appendix A\quad Mathematical details}
+\section{Proofs and boundary cases}\label{app:proof}
+\subsection{A four-bit witness with no free skip at the second step}
+Number worlds by $w=a+2b+4c+8d$ and set $f=1$ exactly on $\{0,3,5,6,8\}$. Its bit-packed truth table is $2^0+2^3+2^5+2^6+2^8=361$. Equivalently,
+\begin{equation}
+ f=\ind\{a+b+c=0\}+\ind\{a+b+c=2,\ d=0\}.
+\end{equation}
+The events are disjoint. Symmetry leaves only two choices for the first query. If $d$ is first, $d=0$ gives even parity on three bits and $d=1$ requires all three bits to vanish. Their optimal expected costs are $3$ and $1+1/2+1/4=1.75$. The total is $3.375$.
+
+If $a$ is first, the two restricted rules are
+\[
+ f_{a=0}=(\neg b\land\neg c)\lor(b\land c\land\neg d),\qquad
+ f_{a=1}=\neg d\land (b\mathbin{\oplus}c).
+\]
+Both branches still need all three variables in some worlds. Entries include the second check. With two variables left after it, $S$ and $A$ have the same optimal continuation cost.
+\begin{center}
+{\tbl\begin{tabular*}{.89\linewidth}{@{\extracolsep{\fill}}lcc@{}}
+\toprule
+Next check & $a=0$ & $a=1$\\
+\midrule
+$b$ or $c$ & $1+(1+1.5)/2=2.25$ & $1+1.5=2.50$\\
+$d$ & $1+(2+1.5)/2=2.75$ & $1+(0+2)/2=2.00$\\
+\bottomrule
+\end{tabular*}}
+\end{center}
+With $a$ first, no fixed priority can improve on $1+2.375=3.375$, since it must select the same row in both columns. The adaptive order chooses the smaller entry in each column for $1+(2.25+2)/2=3.125$. The fixed order starting with $d$ already attains 3.375. Proposition~2 now gives $V_F=V_S=3.375$ and $V_A=3.125$.
+
+\subsection{Masked loss and the simplex boundary}
+Write $R=\ind\{T\ne I\}$, $K=\ind\{T\in\{Y,N\}\}$, $Z=\ind\{T=Y\}$ for label $T$. Let $\ell(t,p)=-t\log p-(1-t)\log(1-p)$. Expanding Equation~\eqref{eq:dialog} gives
+\begin{equation}
+ -\log P_T=\ell(R,p)+R\,\ell(K,q)+K\,\ell(Z,y).
+\end{equation}
+With sigmoid logits the gradients are $p-R,\ R(q-K),\ K(y-Z)$. An irrelevant label contributes zero to the last two logit derivatives. Shared parameters may still change. At $p=0$ neither downstream probability is identified, and at $pq=0$ the verdict is unidentified. The inverse is unique only as stated in Proposition~3.
+
+\subsection{Selective update invariant}
+Let $D_j$ be the set of clauses reading fact $j$. Given an exact initial cache and the set $H$ of changed facts, recompute $\bigcup_{j\in H}D_j$ once per clause. Every omitted clause has unchanged inputs, including unknown values. Every recomputed clause sees the new assignment. Induction gives agreement with full recomputation at every step for fixed clauses and a complete dependency index. New dependencies require updating the index.
+
+\pageof{Appendix B\quad Exact enumeration}
+\section{Reproducing the finite census}\label{app:enum}
+This Python 3.10+ program uses integer totals over all $2^n$ worlds. A paid root query adds $2^n$ to the total. A skip adds zero and the two identical children account for both possible values. The code minimizes the two fixed policies separately. No dataset or external package is required.
+
+\begingroup
+\fontsize{8.7}{10.05}\selectfont
+\setlength{\parskip}{0pt}
+\begin{verbatim}
+from collections import Counter
+from functools import cache
+from itertools import permutations
+
+@cache
+def split(n, f, i):
+    left = right = 0
+    for w in range(1 << (n - 1)):
+        z = 2*w - w % (1 << i)           # insert a zero at position i
+        left  |= ((f >> z) & 1) << w
+        right |= ((f >> (z + (1 << i))) & 1) << w
+    return left, right
+
+@cache
+def cost(n, f, order=None):
+    if f == 0 or f == (1 << (1 << n)) - 1:
+        return (0, 0) if order is not None else 0
+    worlds = 1 << n
+    if order is None:                    # adaptive
+        return worlds + min(sum(cost(n-1, g) for g in split(n, f, i))
+                            for i in range(n))
+    i = order[0]
+    tail = tuple(j - (j > i) for j in order[1:])
+    a, b = split(n, f, i)
+    x, y = cost(n-1, a, tail)
+    z, t = cost(n-1, b, tail)
+    return worlds + x + z, worlds * (a != b) + y + t
+
+for n in (3, 4):
+    hist = Counter()
+    orders = list(permutations(range(n)))
+    for f in range(1 << (1 << n)):
+        A = cost(n, f)
+        F, S = map(min, zip(*(cost(n, f, p) for p in orders)))
+        assert A <= S <= F
+        hist[(F-A, S-A)] += 1
+        if f % 256 == 255:
+            cost.cache_clear()
+            split.cache_clear()
+    print(n, sorted(hist.items()))
+\end{verbatim}
+\endgroup
+
+\begin{center}
+{\tbl\setlength{\tabcolsep}{6pt}
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+$(V_F-V_A, V_S-V_A)$ & $(0,0)$ & $(0.25,0)$ & $(0.25,0.25)$ & $(0.5,0)$ & $(0.5,0.25)$\\
+\midrule
+3 bits & 232 & 0 & 0 & 24 & 0\\
+4 bits & 30,120 & 18,048 & 13,408 & 3,576 & 384\\
+\bottomrule
+\end{tabular*}}
+\end{center}
+Divide both coordinates of each printed key by $2^n$ to obtain the table. The frequencies count functions. A second calculation permuted truth tables. A third counted undecided prefixes and essential tests directly. All three agreed on each of the 65,792 functions. The \src{planning}{released planner} also agreed for all three-bit $F$ and $A$ values.
+
+\pageof{Appendix C\quad Comparison families}
+\section{The original tests and selection decisions}\label{app:tests}
+All 18 E3 and three tested E4 primary contrasts appear below. Scores are percentages. Differences are candidate minus control in points. Tests are one-sided.
+
+\begin{center}
+{\sffamily\fontsize{9.35}{11.45}\selectfont\renewcommand{\arraystretch}{1.115}\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Control & Score & Difference & Marginal 95\% interval & Raw $p$ & Holm $p$\\
+\midrule
+\multicolumn{6}{@{}l}{\color{tealref}\bfseries E3\quad WikiQA\quad WR4-Etarget  (68.12\%)}\\[1pt]
+W2-adapt & 62.98 & $ +5.15$ & $[0.15, 10.25]$ & 0.0247 & 0.2717\\
+W5-tal-free & 67.99 & $ +0.13$ & $[-1.51, 1.81]$ & 0.4422 & 1.0000\\
+W5-tal-mlp & 67.89 & $ +0.24$ & $[-1.65, 2.15]$ & 0.4074 & 1.0000\\
+W5-tal-null & 69.63 & $ -1.51$ & $[-3.72, 0.55]$ & 0.9099 & 1.0000\\
+WR4-Dtarget & 68.49 & $ -0.37$ & $[-1.19, 0.47]$ & 0.8198 & 1.0000\\
+mini-threshold & 54.30 & $ +13.82$ & $[8.42, 19.34]$ & 0.0001 & 0.0018\\
+qwen06-threshold & 53.79 & $ +14.33$ & $[9.38, 19.34]$ & 0.0001 & 0.0018\\
+tal-binary & 68.16 & $ -0.04$ & $[-2.08, 1.94]$ & 0.5144 & 1.0000\\
+tal-direct & 68.29 & $ -0.17$ & $[-2.03, 1.62]$ & 0.5611 & 1.0000\\
+tal-threshold & 65.25 & $ +2.87$ & $[-0.15, 6.04]$ & 0.0357 & 0.3570\\
+\addlinespace[3pt]
+\multicolumn{6}{@{}l}{\color{tealref}\bfseries E3\quad ShARC\quad SR4-Elogic  (74.57\%)}\\[1pt]
+S03-balanced & 60.53 & $ +14.04$ & $[11.52, 16.48]$ & 0.0001 & 0.0018\\
+S03-balanced\_platt & 59.60 & $ +14.97$ & $[12.42, 17.44]$ & 0.0001 & 0.0018\\
+S03-discern & 57.97 & $ +16.61$ & $[14.01, 19.25]$ & 0.0001 & 0.0018\\
+S03-graph & 60.97 & $ +13.60$ & $[11.32, 15.81]$ & 0.0001 & 0.0018\\
+S03-plain & 58.77 & $ +15.81$ & $[13.06, 18.54]$ & 0.0001 & 0.0018\\
+S4-DGM-author & 80.66 & $ -6.09$ & $[-8.07, -4.24]$ & 1.0000 & 1.0000\\
+SR4-Dlogic & 74.49 & $ +0.09$ & $[-0.57, 0.73]$ & 0.4001 & 1.0000\\
+SR4-Glogic & 74.91 & $ -0.34$ & $[-0.98, 0.27]$ & 0.8549 & 1.0000\\
+\addlinespace[3pt]
+\multicolumn{6}{@{}l}{\color{tealref}\bfseries E4\quad TyDi English\quad 7a review  (45.74\%)}\\[1pt]
+General branch & 45.32 & $ +0.42$ & $[-0.42, 1.31]$ & 0.1682 & 1.0000\\
+Selected MiniLM & 46.49 & $ -0.75$ & $[-1.64, 0.11]$ & 0.9503 & 1.0000\\
+Selected TANDA & 50.05 & $ -4.30$ & $[-7.11, -1.52]$ & 0.9989 & 1.0000\\
+\bottomrule
+\end{tabular*}}
+\end{center}
+
+E3 covers both WikiQA and ShARC. Six unused E4 slots entered at $p=1$. Each secondary E4 threshold comparison in Table~\ref{tab:main} has raw $p\simeq0.000100$. The post hoc calculation multiplies the unrounded value by 239 and caps it at one.
+
+\subsection{Variation across fitted seeds}
+The ShARC difference against the direct tree was $+0.535$, $+0.164$ and $-0.444$ points for seeds 17, 29 and 43. The differences against balanced RoBERTa-base were $+14.30$, $+14.89$ and $+12.94$ points. Only the latter comparison favored the candidate in every seed.
+
+On TyDi, the matched general branch comparison gave $+0.81$, $+2.22$ and $-1.75$ points. The selected MiniLM comparison gave $-2.12$, $-0.48$ and $+0.36$. All three seeds use the same questions.
+
+\pageof{Appendix D\quad Reproduction}
+\section{Sources and reproducibility}\label{app:repro}
+The analysis uses the public \href{https://github.com/ReviveCoding/EvidenceFork/tree/v0.1.0}{v0.1.0 tree} at revision \texttt{13177abc013e} and the accompanying \href{https://github.com/ReviveCoding/EvidenceFork/blob/821a8a930ba21ed839ff44ddcf399c825148233c/README.md}{documentation update}. The six archived tables supply the aggregate data. Rounding the two scores before subtraction can shift a reported difference by 0.01 points.
+
+\begin{center}
+{\tbl\begin{tabularx}{\linewidth}{@{}P{.218\linewidth}rY@{}}
+\toprule
+Archive & Rows & Contents and units\\
+\midrule
+\result{e3_paired}{e3\_paired.csv} & 89 & 59 WikiQA and 30 ShARC contrasts. Scores are proportions. Differences and interval endpoints are in points.\\
+\result{e4_paired}{e4\_paired.csv} & 239 & TyDi English contrasts. Multiply scores, differences and bounds by 100. There are 186 three-seed rows and 53 single-seed rows.\\
+\result{bfcl}{bfcl.csv} & 65 & Thirteen endpoints by five comparisons. The rows for correct AST calls and false calls have different denominators.\\
+\result{cpu}{cpu.csv} & 15 & Time per item in seconds by system and seed. Average like quantiles and convert to milliseconds.\\
+\result{v62_groups}{v62\_groups.csv} & 48 & Group means for R3T and R4S, plus the completion difference as a proportion. Used in Equation~\eqref{eq:sim} and Figure~\ref{fig:groups}.\\
+\result{diagnostics}{diagnostics.csv} & 11 & Counts and rounded summary rates for policy, calibration, tool and passage diagnostics.\\
+\bottomrule
+\end{tabularx}}
+\end{center}
+
+\subsection{Arithmetic checks and component tests}
+From the release root, the following commands require Python 3.10 or newer and the standard library.
+\begin{verbatim}
+python verify.py
+python -m unittest discover -s tests -p test_core.py -v
+python -m examples.demo
+\end{verbatim}
+The \git{verify.py}{verification script} checks the \git{results/SHA256SUMS}{six digests}, contrast arithmetic, fitted-seed means, Holm corrections and group summaries. Those checks and the six core tests passed. Appendix~\ref{app:enum} runs independently of the repository.
+
+\subsection{Requirements for a new evaluation}
+A corpus rerun needs the licensed data, benchmark revisions, group assignments, hidden representations, fitted weights and evaluation orchestration. The public components take caller-supplied features. For ShARC, the caller adds semantic and conversational features to the 72 rule descriptors from the extractor. WikiQA peer targets are training-only. Stacked passage scores require out-of-fold predictions, and thresholds and penalties must be selected within training groups.
+
+The \git{docs/reproduction.md}{reproduction guide} identifies the external models and dataset sources. Prediction pairs and private split keys are absent. The benchmark intervals and raw permutation values come from the archived runs. We did not refit the systems for this report. Exposure of pretrained checkpoints to public examples cannot be ruled out.
+
+\end{document}
+

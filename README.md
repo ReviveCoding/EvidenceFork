@@ -2,7 +2,7 @@
 
 When an approval expires, an agent may need to stop. When a second source repeats the same evidence, the right action may stay the same. EvidenceFork tests both cases by changing the evidence for a fixed request. A pair passes only when both decisions are correct. The evaluation counts unnecessary changes separately.
 
-[Quick start](#quick-start) · [Benchmark tables](docs/results.md) · [Derivations](docs/methods.md) · [Reproduction guide](docs/reproduction.md) · [Release notes](CHANGELOG.md)
+[Technical report (PDF)](docs/EvidenceFork_Technical_Report.pdf) · [LaTeX source](docs/EvidenceFork_Technical_Report.tex) · [Quick start](#quick-start) · [Benchmark tables](docs/results.md) · [Derivations](docs/methods.md) · [Reproduction guide](docs/reproduction.md) · [Release notes](CHANGELOG.md)
 
 ## Benchmark results
 
@@ -28,7 +28,7 @@ The [controls selected on development data](docs/results.md) outscored EvidenceF
 - WikiQA used 633 questions. EvidenceFork ran TANDA Large at inference. Median time was 1,067 ms per question, versus 2,137 ms for Qwen3 and 40 ms for MiniLM.
 - For ShARC, EvidenceFork used conditional trees with semantic and rule features. A direct classifier with the same features reached 74.49%. The difference of +0.09 points [−0.57, 0.73] leaves the contribution of the conditional structure uncertain.
 - TyDi QA used 1,031 English questions. The MiniLM comparison held the encoder and BM25 top four fixed. The gain includes a trained list scorer, a review head and a switching policy.
-- BFCL yielded 770 correct calls out of 1,351, versus 668 for voting and 767 for schema-constrained decoding. On 884 separate irrelevant requests, false calls rose from 117 with voting to 149 with evidence review.
+- On BFCL Live, evidence review returned 770 correct calls out of 1,351, compared with 668 for voting and 767 for schema-constrained decoding. On 884 separate irrelevant requests, the same systems made 149, 117 and 671 false calls, respectively. [Section 8 of the report](docs/EvidenceFork_Technical_Report.pdf) gives paired intervals and the cost tradeoff.
 
 [CPU times](results/cpu.csv) average per-seed medians on an Intel Core i9-13900HX. Batching, encoder work and input sizes differed. No commercial service was benchmarked.
 
@@ -36,9 +36,9 @@ The [controls selected on development data](docs/results.md) outscored EvidenceF
 
 The [conditional model](evidencefork/hierarchy.py) uses three probabilities. Let $p$ denote relevance, $q$ sufficiency given relevance and $y$ a positive verdict given both. The probabilities for Yes, No, More and Irrelevant are
 
-$
+$$
 (pqy,\;pq(1-y),\;p(1-q),\;1-p).
-$
+$$
 
 Any strictly positive distribution over the four labels determines a [unique triple](docs/methods.md#dialogue) $(p,q,y)$. This lets the model route supervision without excluding any interior distribution. An irrelevant example contributes $-\log(1-p)$ to the loss, with zero gradient for the sufficiency and verdict logits.
 
@@ -65,7 +65,7 @@ $$
 
 Each possible first check leaves two smaller problems. Assuming optimal solutions for those smaller problems, minimizing their expected cost over the first check gives the optimum for the current state. Any fixed order with early stopping is also an admissible adaptive policy, so the adaptive optimum can never require more checks in expectation under these assumptions. This bound applies to check counts. The simulation includes additional event and recovery costs.
 
-Enumerating all 256 three-variable Boolean functions gives a strict advantage on 24 rules (0.5 fewer checks in expectation) and a tie on the other 232.
+The fixed planner in v0.1.0 can stop early but follows its list until the decision is known. Of the 256 three-variable Boolean functions, 24 save half a check on average with adaptive ordering. The other 232 tie.
 
 ```python
 from collections import Counter
@@ -77,6 +77,12 @@ savings = Counter(
 )
 assert savings == {0.0: 232, 0.5: 24}
 ```
+
+#### What if a fixed checklist can skip irrelevant facts?
+
+[Section 4 of the technical report](docs/EvidenceFork_Technical_Report.pdf) adds a stronger control. It keeps a fixed priority and skips a fact at no cost when both values leave the same remaining rule. This closes all 24 gaps on three variables. With four variables, adaptive ordering still saves an expected 0.25 checks on 13,792 of 65,536 functions and ties on the rest.
+
+Appendix A works through a four-variable example. Appendix B contains the Python code for the full enumeration. The simulation did not include this free-skip control, so the 5.12% cost reduction applies to the combined change in order and recheck scope.
 
 ## Diagnosing a policy that never acts
 
