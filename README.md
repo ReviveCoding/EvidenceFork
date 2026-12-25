@@ -2,7 +2,9 @@
 
 When an approval expires, an agent may need to stop. When a second source repeats the same evidence, the right action may stay the same. EvidenceFork tests both cases by changing the evidence for a fixed request. A pair passes only when both decisions are correct. The evaluation counts unnecessary changes separately.
 
-[Technical report (PDF)](docs/EvidenceFork_Technical_Report.pdf) · [LaTeX source](docs/EvidenceFork_Technical_Report.tex) · [Quick start](#quick-start) · [Benchmark tables](docs/results.md) · [Derivations](docs/methods.md) · [Reproduction guide](docs/reproduction.md) · [Release notes](CHANGELOG.md)
+[Research brief (1-page PDF)](docs/EvidenceFork_Research_Brief.pdf) · [Technical report (PDF)](docs/EvidenceFork_Technical_Report.pdf) · [LaTeX source](docs/EvidenceFork_Technical_Report.tex)
+
+[Quick start](#quick-start) · [Benchmark tables](docs/results.md) · [Derivations](docs/methods.md) · [Reproduction guide](docs/reproduction.md) · [Release notes](CHANGELOG.md)
 
 ## Benchmark results
 

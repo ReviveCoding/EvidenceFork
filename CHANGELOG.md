@@ -2,6 +2,10 @@
 
 EvidenceFork pairs decisions before and after a change in evidence. This release includes CPU models for answer selection and dialogue, a selector for proposed function calls, and exact planners for small rules.
 
+## Research brief
+
+The [one-page research brief (PDF)](docs/EvidenceFork_Research_Brief.pdf) compares correct and unnecessary tool calls on BFCL Live, shows when changing the order of checks saves work, and summarizes the ShARC, WikiQA and TyDi English results.
+
 ## Technical report
 
 [EvidenceFork · When to Revise a Decision and Which Evidence to Recheck](docs/EvidenceFork_Technical_Report.pdf) · [LaTeX source](docs/EvidenceFork_Technical_Report.tex)
