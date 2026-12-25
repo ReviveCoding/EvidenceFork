@@ -1,0 +1,29 @@
+{
+  "17": {
+    "cut": -1.192495346069336,
+    "wikiqa": "59a10d5df1e38ae62c5216e4b3b6e291e0c49fa7d36c37e9cffdb8813c20701b",
+    "sharc": {
+      "relevance": "4160cabb72375aa5479546c94624a89709586655b5f0788481332df6132fa26c",
+      "sufficiency": "c61764241644bbd62ecfe6d00721c9395b024445e27671da341df3f70e75d5b2",
+      "yes_vs_no": "ed853b0e7904971b04a9efcd62d6b5f873f2b252c134da3ef5654bd5b09e95c7"
+    }
+  },
+  "29": {
+    "cut": -1.09140145778656,
+    "wikiqa": "bc94d169997810a77b8581e9e2cdf386d9c17952766f9e23547f87485c330e5c",
+    "sharc": {
+      "relevance": "b5033028c2aa9c0784a206474e8facfaf831c9aee2c2fe418e57f3a2ee61490d",
+      "sufficiency": "ab54d1a2382cef71a0e3b518b36c3569ce6156156bf7560380d51b755e024389",
+      "yes_vs_no": "f2eb6d72d31d64cb7f901b9ce384312f4defd6765c4316905664eb5cdba92b2b"
+    }
+  },
+  "43": {
+    "cut": -1.0994596481323242,
+    "wikiqa": "f8bfbb7a6f3fbb91c62d5f64a1b854363911f54d7bdf5000bf994ceecdc139e4",
+    "sharc": {
+      "relevance": "e1c29747572da16400ec1b9ed6586e96f8473aa648e7646e443d0d7e6d59477d",
+      "sufficiency": "139540ed9b330d772c75b4a2901a153a5ebf9123c6852c51c55a8ab0f638546c",
+      "yes_vs_no": "c5f7ff598344a8123949dc813ba6b85bf348a059fa55164ed780f939558cb8ec"
+    }
+  }
+}

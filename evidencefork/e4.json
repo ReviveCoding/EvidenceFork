@@ -1,0 +1,32 @@
+{
+  "17": {
+    "policy": {
+      "cost": 0.002745664544375251,
+      "mix": 0.0,
+      "penalty": 0.075
+    },
+    "cut": 6.074057579040527,
+    "review": "6508e50557babb4c74f056224656a02594e4e6d263fd4c63ce54d1d1b8d2766e",
+    "list": "a6116f58f9fd7b6d9de5ce0a0a5bdf2580e2627d22bd10111322f5d2d2e1a0b0"
+  },
+  "29": {
+    "policy": {
+      "cost": 0.010243770317935944,
+      "mix": 0.0,
+      "penalty": 0.0
+    },
+    "cut": 6.074057579040527,
+    "review": "6a2bee01c5bf21d0b82dc4d360fd1101605245bbafb868810a21c9f71406cc55",
+    "list": "230f9a4bd89d2b8a09f92ae5e57dc7bedf77337f253d451faea65dfdbd5b9f68"
+  },
+  "43": {
+    "policy": {
+      "cost": 0.01637817797441962,
+      "mix": 0.0,
+      "penalty": 0.075
+    },
+    "cut": 6.074057579040527,
+    "review": "e270b8c02ef0403e1cda993a83144285536561ccf3de30d6114f359ff73dc2f7",
+    "list": "3d26d50c70b59ca4e1dc882e06a7a00df19ce3ab85ccac07a3c187d7d315d73b"
+  }
+}

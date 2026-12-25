@@ -19,3 +19,6 @@ Repository = "https://github.com/ReviveCoding/EvidenceFork"
 
 [tool.setuptools]
 packages = ["evidencefork"]
+
+[tool.setuptools.package-data]
+evidencefork = ["e3.json", "e4.json"]

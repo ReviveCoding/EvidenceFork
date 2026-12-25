@@ -39,7 +39,7 @@ The numerical checks use CPU tensors. The full suite covers all 256 Boolean rule
 
 ## 3. Scope of a corpus rerun
 
-This is a component release with archived measurements. It omits private run orchestration, split keys, raw records, hidden representations, checkpoints and prediction-level files. Training on the synthetic example exercises the computation and will not reproduce the benchmark tables. The classification and review functions expect caller-supplied features. When using public corpora, follow their respective terms.
+The [pretrained heads](heads.md) run on supplied encoder outputs. The release omits private run orchestration, split keys, raw records, hidden representations and prediction-level files. Training on the synthetic example exercises the computation and will not reproduce the benchmark tables. The classification and review functions expect caller-supplied features. When using public corpora, follow their respective terms.
 
 | Benchmark | Evaluation scope | Source |
 |---|---|---|

@@ -6,6 +6,8 @@ When an approval expires, an agent may need to stop. When a second source repeat
 
 [Quick start](#quick-start) · [Benchmark tables](docs/results.md) · [Derivations](docs/methods.md) · [Reproduction guide](docs/reproduction.md) · [Release notes](CHANGELOG.md)
 
+[Pretrained prediction heads](https://github.com/ReviveCoding/EvidenceFork/releases/tag/weights-v0.1.0) · [Run inference](docs/heads.md)
+
 ## Benchmark results
 
 On 8,276 ShARC examples, EvidenceFork reached 74.57% macro accuracy, 14.04 percentage points above a class-balanced RoBERTa-base classifier. Median CPU time fell 62.46%, from 97.92 to 36.76 ms per example. It missed 42.1% fewer necessary follow-up questions but asked 8.9% more unnecessary ones.
@@ -141,6 +143,6 @@ python -m examples.review
 | [Tools](evidencefork/tools.py) | Offline selection among proposed calls without invoking a tool |
 | [Aggregates](results/) | All 89 E3, 239 E4 and 65 BFCL comparisons, CPU summaries and paired simulation costs |
 
-This release provides model components, synthetic examples and arithmetic checks on archived aggregates. Full corpus reruns require the original external datasets, encoders, fitted checkpoints and experiment infrastructure. No example-level research records, model weights or private evaluation materials are distributed.
+The prediction heads accept precomputed encoder features. Repeating the full corpus experiments requires external datasets and the original feature extraction pipeline. The release excludes third-party encoders, example-level records and private evaluation materials.
 
 Jinwoo Bae · [How to cite](CITATION.cff)
