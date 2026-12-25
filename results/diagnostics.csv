@@ -1,0 +1,12 @@
+study,quantity,baseline,candidate,unit
+v6.2,eligible_completion,93.12,93.18,percent_group_mean
+v6.2,restarts,1164,1038,count
+v6.2,unauthorized_executions,0,0,count
+v8,clause_checks_per_trajectory,72,21.97,count_mean
+E2,paired_accuracy_long_rules,56.92,100,percent
+E2,eligible_omissions_long_rules,62.45,0,percent
+E2,seed43_confirmation_transplant,0,129,execution_count
+E2,seed43_reverse_transplant,129,0,execution_count
+E3,BFCL_no_correct_candidate_of_581_errors,460,,count
+E4,TyDi_missing_from_top4_of_597_answerable,255,,count
+E4,TyDi_correct_of_597_answerable,228,,count_seed_mean

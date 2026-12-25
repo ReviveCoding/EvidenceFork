@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evidencefork"
+version = "0.1.0"
+description = "Evidence review, counterfactual decision evaluation and adaptive verification"
+readme = "README.md"
+authors = [{name = "Jinwoo Bae"}]
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+models = ["numpy>=1.24", "scipy>=1.11", "scikit-learn>=1.3", "torch>=2.5", "threadpoolctl>=3.1"]
+
+[project.urls]
+Repository = "https://github.com/ReviveCoding/EvidenceFork"
+
+[tool.setuptools]
+packages = ["evidencefork"]
