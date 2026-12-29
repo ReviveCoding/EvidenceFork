@@ -12,6 +12,8 @@ When an approval expires, an agent may need to stop. When a second source repeat
 
 On 8,276 ShARC examples, EvidenceFork reached 74.57% macro accuracy, 14.04 percentage points above a class-balanced RoBERTa-base classifier. Median CPU time fell 62.46%, from 97.92 to 36.76 ms per example. It missed 42.1% fewer necessary follow-up questions but asked 8.9% more unnecessary ones.
 
+On the same ShARC examples, the development-selected DGM control scored 80.66%. A direct classifier using the same features as EvidenceFork scored 74.49%. The estimated gain from the conditional structure was 0.09 percentage points (95% interval −0.57 to 0.73).
+
 We selected these local comparisons for discussion after scoring. Each row uses the same examples for both systems. Scores are percentages. Differences are percentage points with unadjusted 95% paired cluster bootstrap intervals.
 
 | Task | Baseline | Baseline score | EvidenceFork | Difference [95% CI] |
